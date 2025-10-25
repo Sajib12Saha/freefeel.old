@@ -1,0 +1,27 @@
+name: Free Feel Frontend by Ajad
+
+on:
+  push:
+    branches:
+      - main   # runs whenever you merge PRs into main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v0.1.10
+        with:
+          host: ${{ secrets.VPS_IP }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /var/www/freefeel_client
+            git reset --hard
+            git pull origin main
+            npm install
+            npm run build
+            sudo systemctl reload nginx

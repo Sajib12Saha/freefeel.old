@@ -1,0 +1,23 @@
+/* * ==================== Custom Scrollbar (Soft Red Theme) ==================== */ */
+
+/* WebKit Browsers */
+::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
+}
+
+::-webkit-scrollbar-track {
+  background: #fef2f2 !important; 
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #f87171 !important; 
+  border-radius: 6px !important;
+  border: 2px solid transparent !important;
+  background-clip: content-box !important;
+  transition: background-color 0.3s ease !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #ef4444 !important; 
+}

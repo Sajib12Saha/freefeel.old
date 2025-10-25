@@ -1,0 +1,20 @@
+/* 
+.cardImg span {
+  position: relative;
+}
+.cardImg span::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  opacity: 0.2;
+  transition: ease-out 300ms;
+  pointer-events: none;
+}
+
+.cardImg:hover span::after {
+    opacity: 0.4;
+} */
