@@ -3,32 +3,106 @@ import { LuPlus } from "react-icons/lu";
 import { HiOutlineMinusSm } from "react-icons/hi";
 import { IoMdArrowForward } from "react-icons/io";
 import { Link } from "react-router-dom";
-import {  useEffect, useState } from "react";
-import { useTranslation } from "../../../hooks/useTranslation/useTranslation";
+import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { useNotify } from "../../../hooks/NotificationProvider/NotificationProvider";
-import Swal from "sweetalert2";
+
+// Mock translation hook
+const useTranslation = () => {
+  const t = (key) => {
+    const translations = {
+      "cart.noItemMessage": "Your cart is empty",
+      "cart.continueShoppingLink": "Continue Shopping",
+      "cart.title": "Shopping Cart",
+      "cart.image": "Image",
+      "cart.productName": "Product",
+      "cart.size": "Size",
+      "cart.color": "Color",
+      "cart.quantity": "Quantity",
+      "cart.price": "Price",
+      "cart.cancel": "Cancel",
+      "cart.productCancelConfirmationText": "Product removed successfully!",
+      "cart.productCancelErrorText": "Failed to remove product",
+      "cart.priceIncludeQuantity": "Total Items in Cart",
+      "cart.pcs": "pcs",
+      "checkout.tk": "Tk ",
+      "cart.tk": "Tk ",
+      "cart.only": "only",
+      "cart.checkOutLink": "Proceed to Checkout",
+    };
+    return translations[key] || key;
+  };
+  return { t };
+};
+
+// Mock notification hook
+const useNotify = () => {
+  const notify = (type, message) => alert(`${type.toUpperCase()}: ${message}`);
+  return { notify };
+};
 
 const Cart = () => {
   const { t } = useTranslation();
   const { notify } = useNotify();
   const [cartProducts, setCartProducts] = useState([]);
 
-  // Load cart from localStorage
+  // Mock cart data
+  const mockCartData = [
+    {
+      title: "Casual T-Shirt",
+      productUrl: "casual-tshirt",
+      thumbnail: "https://via.placeholder.com/150",
+      selectedSize: "M",
+      selectedColor: "Red",
+      selectedQuantity: 2,
+      quantity: 10,
+      regularPrice: 500,
+      discountPercentage: 10,
+    },
+    {
+      title: "Blue Jeans",
+      productUrl: "blue-jeans",
+      thumbnail: "https://via.placeholder.com/150",
+      selectedSize: "32",
+      selectedColor: "Blue",
+      selectedQuantity: 1,
+      quantity: 5,
+      regularPrice: 1200,
+      discountPercentage: 20,
+    },
+    {
+      title: "White Sneakers",
+      productUrl: "white-sneakers",
+      thumbnail: "https://via.placeholder.com/150",
+      selectedSize: "9",
+      selectedColor: "White",
+      selectedQuantity: 3,
+      quantity: 8,
+      regularPrice: 3000,
+      discountPercentage: 15,
+    },
+  ];
+
+  // Load cart from localStorage or use mock data
   useEffect(() => {
-    setCartProducts(JSON.parse(localStorage.getItem("FreeFeel")) || []);
+    const storedCart = JSON.parse(localStorage.getItem("FreeFeel"));
+    if (storedCart && storedCart.length > 0) {
+      setCartProducts(storedCart);
+    } else {
+      setCartProducts(mockCartData);
+    }
   }, []);
 
   const updateCart = (updatedCart) => {
     setCartProducts(updatedCart);
     localStorage.setItem("FreeFeel", JSON.stringify(updatedCart));
-  
   };
 
   const increaseQuantity = (index) => {
     const updatedCart = [...cartProducts];
-    updatedCart[index].selectedQuantity += 1;
-    updateCart(updatedCart);
+    if (updatedCart[index].selectedQuantity < updatedCart[index].quantity) {
+      updatedCart[index].selectedQuantity += 1;
+      updateCart(updatedCart);
+    }
   };
 
   const decreaseQuantity = (index) => {
@@ -39,21 +113,17 @@ const Cart = () => {
     }
   };
 
-  // Handle product cancelled
- const cancelledProduct = (index) => {
-  try {
-    const updatedCart = cartProducts.filter((_, i) => i !== index);
-    setCartProducts(updatedCart);
-    localStorage.setItem("FreeFeel", JSON.stringify(updatedCart));
-
-    notify("success", t("cart.productCancelConfirmationText"));
-
-  } catch (error) {
-    console.error(error);
-    notify("error", t("cart.productCancelErrorText"));
-  }
-};
-
+  const cancelledProduct = (index) => {
+    try {
+      const updatedCart = cartProducts.filter((_, i) => i !== index);
+      setCartProducts(updatedCart);
+      localStorage.setItem("FreeFeel", JSON.stringify(updatedCart));
+      notify("success", t("cart.productCancelConfirmationText"));
+    } catch (error) {
+      console.error(error);
+      notify("error", t("cart.productCancelErrorText"));
+    }
+  };
 
   const calculateTotals = () =>
     cartProducts.reduce(
@@ -70,21 +140,18 @@ const Cart = () => {
 
   const { totalQuantity, totalPrice } = calculateTotals();
 
-  // If there are no products in cart then show this component
-  if (cartProducts?.length === 0) {
+  // No items in cart view
+  if (!cartProducts || cartProducts.length === 0) {
     return (
       <div className="bg-white dark:bg-dark text-light dark:text-dark">
         <Helmet>
           <title>FreeFeel | {t("cart.noItemMessage")}</title>
         </Helmet>
-        <div className="w-full h-full max-w-[100%] sm:max-w-[640px] md:max-w-[768px] lg:max-w-[1024px] xl:max-w-[1280px] 2xl:max-w-[1536px] mx-auto px-2.5 md:px-5 lg:px-0 py-5 lg:py-5 2xl:py-10">
-          <h1 className="font-dynamic text-xl md:text-2xl lg:text-3xl font-bold text-center mb-5 lg:mb-5 2xl:mb-10">
-            {t("cart.noItemMessage")}
-          </h1>
-
+        <div className="w-full max-w-[1536px] mx-auto px-5 py-10 text-center">
+          <h1 className="text-3xl font-bold mb-10">{t("cart.noItemMessage")}</h1>
           <Link
             to="/"
-            className="w-full md:w-1/2 lg:w-1/3 2xl:w-1/4 mx-auto h-14 lg:h-14 relative bg-black dark:bg-black text-white dark:text-white text-xl lg:text-2xl font-bold flex justify-center items-center mb-5 rounded"
+            className="w-1/3 mx-auto h-14 bg-black text-white text-xl font-bold flex justify-center items-center rounded"
           >
             {t("cart.continueShoppingLink")}
           </Link>
@@ -99,273 +166,168 @@ const Cart = () => {
         <title>FreeFeel | Cart</title>
       </Helmet>
 
-      <div className="w-full h-full max-w-[100%] sm:max-w-[640px] md:max-w-[768px] lg:max-w-[1024px] xl:max-w-[1280px] 2xl:max-w-[1536px] mx-auto px-2.5 md:px-5 lg:px-0 py-5 lg:py-5 2xl:py-10">
-        <h1 className="bg-black dark:bg-black text-white dark:text-white py-2.5 lg:py-5 font-dynamic text-xl md:text-2xl lg:text-3xl font-bold text-center mb-5 lg:mb-5 2xl:mb-10">
+      <div className="w-full max-w-[1536px] mx-auto px-5 py-10">
+        <h1 className="bg-black text-white py-5 text-3xl font-bold text-center mb-10">
           {t("cart.title")}
         </h1>
 
-        {/* Cart Desktop Version */}
+        {/* Desktop Cart */}
         <div className="hidden lg:block">
-          {/* Cart Products Table */}
           <div className="overflow-x-auto">
-            <table className="table table-cart table-pin-rows table-pin-cols border-separate border-spacing-y-5">
+            <table className="table table-cart table-pin-rows table-pin-cols border-separate border-spacing-y-5 w-full text-center">
               <thead className="mb-10">
                 <tr className="border-none">
-                  <td className="w-32 lg:w-[5%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white border-r-2 border-black lg:px-0 lg:mx-0">
-                    {t("cart.image")}
-                  </td>
-                  <td className="w-full lg:w-[35%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white border-r-2 border-black">
-                    {t("cart.productName")}
-                  </td>
-                  <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white border-r-2 border-black">
-                    {t("cart.size")}
-                  </td>
-                  <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white border-r-2 border-black">
-                    {t("cart.color")}
-                  </td>
-                  <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white border-r-2 border-black">
-                    {t("cart.quantity")}
-                  </td>
-                  <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white border-r-2 border-black">
-                    {t("cart.price")}
-                  </td>
-                  <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-bold bg-white dark:bg-dark text-black dark:text-white">
-                    {t("cart.cancel")}
-                  </td>
+                  <td className="font-bold">{t("cart.image")}</td>
+                  <td className="font-bold">{t("cart.productName")}</td>
+                  <td className="font-bold">{t("cart.size")}</td>
+                  <td className="font-bold">{t("cart.color")}</td>
+                  <td className="font-bold">{t("cart.quantity")}</td>
+                  <td className="font-bold">{t("cart.price")}</td>
+                  <td className="font-bold">{t("cart.cancel")}</td>
                 </tr>
               </thead>
-
-              {cartProducts?.length > 0 && (
-                <>
-                  {cartProducts?.map((product, index) => (
-                    <tbody key={index} className="bg-light dark:bg-gray-800">
-                      <tr className="border-none h-20">
-                        <td className="w-32 lg:w-[5%] p-0 pr-1 m-0">
-                          <img
-                            src={product?.thumbnail}
-                            className="w-32 lg:w-full h-20"
-                            alt="Product Name"
-                          />
-                        </td>
-                        <td className="w-full lg:w-[35%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-medium">
-                          <Link
-                            to={`/product-details/${product?.productUrl}`}
-                            className="hover:text-blue-500 transition-colors duration-300"
-                          >
-                            {product?.title}
-                          </Link>
-                        </td>
-                        <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-medium">
-                          {product?.selectedSize}
-                        </td>
-                        <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-dynamic font-medium">
-                          {product?.selectedColor}
-                        </td>
-                        <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-primary font-medium">
-                          <div className="flex items-center justify-center border-2  border-black">
-                            <button
-                              className="px-4 border-r-2 border-black bg-black dark:bg-black text-white dark:text-white h-full hover:bg-gray-500 dark:hover:bg-gray-500 h-full ease-linear transition-all duration-300"
-                              onClick={() => decreaseQuantity(index)}
-                            >
-                              <HiOutlineMinusSm size={20} />
-                            </button>
-                            <span className="mx-2 px-4">
-                              {product?.selectedQuantity}
-                            </span>
-                            <button
-                              className="px-4 border-l-2 border-black bg-black dark:bg-black text-white dark:text-white h-full hover:bg-gray-500 dark:hover:bg-gray-500 h-full ease-linear transition-all duration-300"
-                              onClick={() => increaseQuantity(index)}
-                              disabled={
-                                product?.selectedQuantity >= product?.quantity
-                              }
-                            >
-                              <LuPlus size={20} />
-                            </button>
-                          </div>
-                        </td>
-                        <td className="w-full lg:w-[12%] text-nowrap lg:text-wrap text-center text-[15px] font-primary font-medium">
-                          {t("cart.tk")}
-                          {`${
-                            product?.regularPrice *
-                            product?.selectedQuantity *
-                            (1 - product?.discountPercentage / 100)
-                          }`}
-                        </td>
-                        <td className="w-full lg:w-[12%] text-center">
-                          <button onClick={() => cancelledProduct(index)}>
-                            <IoClose size={24} className="text-red-500" />
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  ))}
-                </>
-              )}
+              <tbody>
+                {cartProducts.map((product, index) => (
+                  <tr key={index} className="bg-light dark:bg-gray-800 h-20">
+                    <td>
+                      <img src={product.thumbnail} alt={product.title} className="w-32 h-20" />
+                    </td>
+                    <td>
+                      <Link to={`/product-details/${product.productUrl}`} className="hover:text-blue-500">
+                        {product.title}
+                      </Link>
+                    </td>
+                    <td>{product.selectedSize}</td>
+                    <td>{product.selectedColor}</td>
+                    <td>
+                      <div className="flex items-center justify-center border-2 border-black">
+                        <button
+                          className="px-4 border-r-2 border-black bg-black text-white hover:bg-gray-500"
+                          onClick={() => decreaseQuantity(index)}
+                        >
+                          <HiOutlineMinusSm size={20} />
+                        </button>
+                        <span className="mx-2 px-4">{product.selectedQuantity}</span>
+                        <button
+                          className="px-4 border-l-2 border-black bg-black text-white hover:bg-gray-500"
+                          onClick={() => increaseQuantity(index)}
+                          disabled={product.selectedQuantity >= product.quantity}
+                        >
+                          <LuPlus size={20} />
+                        </button>
+                      </div>
+                    </td>
+                    <td>
+                      {t("cart.tk")}
+                      {Math.round(
+                        product.regularPrice *
+                          product.selectedQuantity *
+                          (1 - product.discountPercentage / 100)
+                      )}
+                    </td>
+                    <td>
+                      <button onClick={() => cancelledProduct(index)}>
+                        <IoClose size={24} className="text-red-500" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </div>
 
-          {/* Price including total quantity */}
-          <div className="flex items-center  w-full h-14 relative bg-light dark:bg-gray-800 text-light dark:text-dark px-2.5 py-2.5 lg:py-0 lg:ps-5 mb-5">
-            <div className="w-[85%] lg:w-[66%] flex justify-center items-center">
-              <h3 className="w-auto block font-dynamic font-bold text-[15px] flex-grow-0">
-                {t("cart.priceIncludeQuantity")}
-              </h3>
-              <span className="ml-4 border-[1.2px] border-red-500 w-[24px] flex-grow inline-block"></span>
-              <IoMdArrowForward
-                className="text-red-500 ml-[-5px] p-0"
-                size={24}
-              />
-            </div>
-
-            <div className="w-auto lg:w-[12%] lg:h-14 absolute right-2.5 top-2.5 lg:top-0 lg:right-[24%] flex justify-center items-center">
-              <p className="text-[15px] font-primary font-medium">
-                {totalQuantity} {t("cart.pcs")}
-              </p>
-            </div>
-
-            <div className="w-full lg:w-[12%] lg:h-14 lg:absolute lg:right-[12%] flex justify-center items-center gap-2.5 lg:gap-0 mt-2">
-              <p className="text-[15px] font-primary font-extrabold ">
-                {t("checkout.tk")}
-                {totalPrice}
-              </p>
-              <p className="block lg:hidden text-[15px] font-dynamic font-medium">
-                {t("cart.only")}
-              </p>
-            </div>
-
-            <div className="hidden w-full lg:w-[12%] h-20 lg:absolute lg:right-[0%] lg:flex justify-center items-center">
-              <p className="text-[15px] font-dynamic font-medium">
-                {t("cart.only")}
-              </p>
-            </div>
+          {/* Totals Desktop */}
+          <div className="flex items-center justify-between mt-5">
+            <p>
+              {t("cart.priceIncludeQuantity")}: {totalQuantity} {t("cart.pcs")}
+            </p>
+            <p>
+              {t("checkout.tk")}
+              {Math.round(totalPrice)} {t("cart.only")}
+            </p>
           </div>
         </div>
 
-        {/* Cart Mobile Version */}
+        {/* Mobile Cart */}
         <div className="lg:hidden">
-          {/* Cart Products Card  */}
-          {cartProducts?.length > 0 && (
-            <>
-              {cartProducts?.map((product, index) => (
-                <>
-                  <div
-                    key={index}
-                    className="w-full h-full flex justify-between items-center gap-2.5 pb-2.5"
-                  >
-                    <div className="w-1/3 h-full">
-                      <img
-                        src={product?.thumbnail}
-                        alt={product?.title}
-                        className="w-full h-[147px] object-cover"
-                      />
-                    </div>
-
-                    <div className="w-2/3 h-full">
-                      <h3 className="font-primary font-bold text-lg mb-2.5 text-center">
-                        {product?.title}
-                      </h3>
-
-                      {/* Color and size */}
-                      <div className="flex justify-around items-center gap-2.5 mb-2.5">
-                        {product?.selectedSize && (
-                          <span className="bg-black dark:bg-black py-1 w-1/2 text-center font-primary text-[15px] font-medium text-white dark:text-white">
-                            {product?.selectedSize}
-                          </span>
-                        )}
-                        {product?.selectedColor && (
-                          <span className="bg-black dark:bg-black py-1 w-1/2 text-center font-primary text-[15px] font-medium text-white dark:text-white">
-                            {product?.selectedColor}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Sub total amount */}
-                      <div className="flex justify-between items-center gap-2 mb-2.5">
-                        <div className="flex-grow border-2 border-gray-800 dark:border-gray-500"></div>
-                        <div className="flex-grow-0">
-                          <h3 className="font-primary text-xl md:text-2xl lg:text-3xl">
-                            {t("cart.tk")}
-                            {`${
-                              product?.regularPrice *
-                              product?.selectedQuantity *
-                              (1 - product?.discountPercentage / 100)
-                            }`}
-                            /-
-                          </h3>
-                        </div>
-                        <div className="flex-grow border-2 border-gray-800 dark:border-gray-500"></div>
-                      </div>
-
-                      {/* Quantity and cancel buttons */}
-                      <div className="flex justify-around items-center gap-2.5">
-                        <span className="w-1/2 text-black dark:text-white text-nowrap lg:text-wrap text-center text-[15px] font-primary font-medium border border-black dark:border-black flex items-center justify-between">
-                          <button
-                            onClick={() => decreaseQuantity(index)}
-                            className="w-1/3 border-r text-white dark:text-white border-black dark:border-black bg-black dark:bg-black flex justify-center items-center py-1 hover:bg-gray-500 dark:hover:bg-gray-500 h-full ease-linear transition-all duration-300"
-                          >
-                            <HiOutlineMinusSm size={20} />
-                          </button>
-                          <span className="mx-2">
-                            {product?.selectedQuantity}
-                          </span>
-                          <button
-                            onClick={() => increaseQuantity(index)}
-                            disabled={
-                              product?.selectedQuantity >= product?.quantity
-                            }
-                            className="w-1/3 border-l  bg-black dark:bg-black text-white dark:text-white border-black dark:border-black bg-black dark:bg-black flex justify-center items-center py-1 hover:bg-gray-500 dark:hover:bg-gray-500 h-full ease-linear transition-all duration-300"
-                          >
-                            <LuPlus size={20} />
-                          </button>
-                        </span>
-                        <button
-                          onClick={() => cancelledProduct(index)}
-                          className="bg-black dark:bg-black py-1 w-1/2 text-center font-dynamic text-[15px] font-medium text-red-500 dark:text-red-500"
-                        >
-                          {t("cart.cancel")}
-                        </button>
-                      </div>
-                    </div>
+          {cartProducts.map((product, index) => (
+            <div key={index} className="w-full flex justify-between items-center gap-2.5 pb-2.5 mb-5 border-b border-red-500">
+              <div className="w-1/3">
+                <img src={product.thumbnail} alt={product.title} className="w-full h-[147px] object-cover" />
+              </div>
+              <div className="w-2/3">
+                <h3 className="font-bold text-lg mb-2.5 text-center">{product.title}</h3>
+                <div className="flex justify-around gap-2.5 mb-2.5">
+                  {product.selectedSize && (
+                    <span className="bg-black py-1 w-1/2 text-center text-white">{product.selectedSize}</span>
+                  )}
+                  {product.selectedColor && (
+                    <span className="bg-black py-1 w-1/2 text-center text-white">{product.selectedColor}</span>
+                  )}
+                </div>
+                <div className="flex justify-between items-center mb-2.5">
+                  <div className="flex items-center border-2 border-gray-800">
+                    <button
+                      onClick={() => decreaseQuantity(index)}
+                      className="w-1/3 border-r bg-black text-white flex justify-center items-center py-1"
+                    >
+                      <HiOutlineMinusSm size={20} />
+                    </button>
+                    <span className="mx-2">{product.selectedQuantity}</span>
+                    <button
+                      onClick={() => increaseQuantity(index)}
+                      disabled={product.selectedQuantity >= product.quantity}
+                      className="w-1/3 border-l bg-black text-white flex justify-center items-center py-1"
+                    >
+                      <LuPlus size={20} />
+                    </button>
                   </div>
-
-                  <div className="w-2/3 mx-auto h-full border-b border-red-500 mb-2.5"></div>
-                </>
-              ))}
-            </>
-          )}
-
-          {/* Price including total quantity - Mobile */}
-          <div className="my-5 flex justify-center items-center gap-2.5 py-2.5">
-            <h3 className="w-auto block font-dynamic font-medium text-[15px] flex-grow-0 text-nowrap">
-              {t("cart.priceIncludeQuantity")}
-            </h3>
-            <p className="text-nowrap text-[15px] px-2 leading-8 -mt-1 pt-[3px] font-dynamic font-medium border border-gray-300 dark:border-gray-600 ">
-              {totalQuantity} {t("cart.pcs")}
+                  <button
+                    onClick={() => cancelledProduct(index)}
+                    className="bg-black py-1 w-1/2 text-center text-red-500"
+                  >
+                    {t("cart.cancel")}
+                  </button>
+                </div>
+                <p>
+                  {t("cart.tk")}
+                  {Math.round(
+                    product.regularPrice *
+                      product.selectedQuantity *
+                      (1 - product.discountPercentage / 100)
+                  )}
+                  /-
+                </p>
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-between items-center mt-5">
+            <p>
+              {t("cart.priceIncludeQuantity")}: {totalQuantity} {t("cart.pcs")}
             </p>
-            <p className="text-nowrap text-[15px] font-primary font-medium">
-              {t("cart.tk")}{" "}
-              <span className="text-[18px] font-extrabold">{totalPrice}/-</span>{" "}
-              {t("cart.only")}
+            <p>
+              {t("checkout.tk")}
+              {Math.round(totalPrice)} {t("cart.only")}
             </p>
           </div>
         </div>
 
-        <div className="flex justify-center items-center gap-4">
-          {/* Checkout navigate link */}
-        <Link
-          to="/"
-          state={{ data: cartProducts }}
-          className="py-2 w-1/2 text-dark rounded-md text-center transition-all bg-gray-500 hover:bg-gray-600 dark:bg-gray-500 hover:bg-gray-600 text-white dark:text-white text-sm md:text-xl font-semibold lg:font-bold flex justify-center items-center mb-5"
-        >
-          {t("cart.continueShoppingLink")}
-        </Link>
-        <Link
-          to="/checkout"
-          state={{ data: cartProducts }}
-          className="py-2 w-1/2 text-dark rounded-md text-center transition-all bg-black dark:bg-black text-white dark:text-white text-sm md:text-xl font-semibold lg:font-bold flex justify-center items-center mb-5"
-        >
-          {t("cart.checkOutLink")}
-        </Link>
+        {/* Checkout & Continue */}
+        <div className="flex justify-center items-center gap-4 mt-5">
+          <Link
+            to="/"
+            state={{ data: cartProducts }}
+            className="py-2 w-1/2 bg-gray-500 text-white text-center rounded"
+          >
+            {t("cart.continueShoppingLink")}
+          </Link>
+          <Link
+            to="/checkout"
+            state={{ data: cartProducts }}
+            className="py-2 w-1/2 bg-black text-white text-center rounded"
+          >
+            {t("cart.checkOutLink")}
+          </Link>
         </div>
       </div>
     </div>
